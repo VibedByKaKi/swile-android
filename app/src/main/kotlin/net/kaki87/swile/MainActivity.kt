@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -89,6 +90,13 @@ class MainActivity : Activity() {
                 }
             }
         }
+        // Enter on the keyboard submits the one-time code.
+        code.imeOptions = EditorInfo.IME_ACTION_DONE
+        code.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+            submit.performClick()
+            true
+        }
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(Palette.BG)
@@ -166,7 +174,7 @@ class MainActivity : Activity() {
             try {
                 val out = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
                 out.use { it.write(pending.toString(2).toByteArray()) }
-                runOnUiThread { Toast.makeText(this, "Export saved", Toast.LENGTH_SHORT).show() }
+                runOnUiThread { Toast.makeText(this, "Exported ${pending.length()} operations", Toast.LENGTH_SHORT).show() }
             } catch (ex: Exception) {
                 runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
             }
