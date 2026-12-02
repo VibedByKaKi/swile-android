@@ -92,7 +92,7 @@ private fun categoryIcon(category: String?): Int = when (category?.lowercase()?.
     "donation" -> R.drawable.ic_donation_ds
     "emission", "decommission" -> R.drawable.ic_card_ds
     "error" -> R.drawable.ic_error_ds
-    else -> R.drawable.ic_wallet_ds
+    else -> R.drawable.ic_receipt_ds
 }
 
 private fun relativeTime(at: Long): String {
@@ -115,17 +115,33 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
         val iconSize = dp(36)
         val iconPad = dp(8)
         val iconRes = categoryIcon(op.iconCategory)
-        addView(ImageView(context).apply {
+        val iconWrap = android.widget.FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(10) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Palette.DIVIDER)
             }
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+        }
+        iconWrap.addView(ImageView(context).apply {
+            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
             setPadding(iconPad, iconPad, iconPad, iconPad)
             scaleType = ImageView.ScaleType.FIT_CENTER
             setImageResource(iconRes)
             imageTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT)
         })
+        val iconImg = ImageView(context).apply {
+            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        iconWrap.addView(iconImg)
+        addView(iconWrap)
+        loadIcon(iconImg, op.iconUrl, authToken)
 
         addView(text(op.label, 14f, Palette.TEXT, bold = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
