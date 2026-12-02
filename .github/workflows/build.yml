@@ -48,12 +48,4 @@ jobs:
           ls -l swile.apk
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest swile.apk --target "$GITHUB_SHA" \
-            --prerelease --title "Latest build" --notes "APK built from $GITHUB_SHA."
-          # A versioned prerelease gives Obtainium a tag that changes on every build;
-          # the rolling "latest" tag alone never looks like an update.
-          # Sleep so the versioned release is strictly newer than "latest" by date.
-          sleep 2
-          version="1.0.${GITHUB_RUN_NUMBER}"
-          gh release delete "v$version" --cleanup-tag --yes || true
-          gh release create "v$version" swile.apk --target "$GITHUB_SHA" \
-            --prerelease --title "v$version" --notes "APK built from $GITHUB_SHA."
+            --prerelease --title "1.0.${GITHUB_RUN_NUMBER}" --notes "APK built from $GITHUB_SHA."
