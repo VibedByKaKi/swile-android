@@ -1,12 +1,18 @@
 package net.kaki87.swile
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
+import java.net.URL
 
 fun Context.dashboardView(d: SwileDashboard) = column().apply {
     val voucher = d.wallets.firstOrNull { it.type.contains("MEAL", true) || it.type.contains("VOUCHER", true) }
@@ -41,14 +47,83 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
         } else {
             d.operations.forEachIndexed { idx, op ->
                 if (idx > 0) divider()
-                subtitle(op.label)
-                if (op.date.isNotBlank()) row("Date", fmtDate(op.date))
-                row("Amount", fmtMoney(op.amount, op.currency))
-                if (op.voucherAmount != null) row("Meal vouchers", fmtMoney(op.voucherAmount, op.currency))
-                if (op.walletAmount != null) row("Wallet", fmtMoney(op.walletAmount, op.currency))
+                addView(operationRow(op))
             }
         }
     })
+}
+
+private fun Context.operationRow(op: OperationItem): LinearLayout = column().apply {
+    setPadding(0, dp(8), 0, dp(8))
+
+    addView(LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+
+        val icon = ImageView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Palette.DIVIDER)
+            }
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+        }
+        addView(icon)
+        loadIcon(icon, op.iconUrl)
+
+        addView(text(op.label, 14f, Palette.TEXT, bold = true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        if (op.date.isNotBlank()) {
+            addView(text(fmtDate(op.date), 12f, Palette.MUTED).apply {
+                gravity = Gravity.END
+                textAlignment = View.TEXT_ALIGNMENT_TEXT_END
+            })
+        }
+    })
+
+    addView(LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(6), 0, 0)
+
+        fun pair(label: String, value: String) = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(context.text(label, 12f, Palette.MUTED))
+            addView(context.text(" $value", 13f, Palette.TEXT))
+        }
+
+        val left = pair("Meal vouchers", fmtMoney(op.voucherAmount ?: 0.0, op.currency))
+        val mid = pair("Wallet", fmtMoney(op.walletAmount ?: 0.0, op.currency))
+        val right = pair("Total", fmtMoney(op.amount, op.currency))
+
+        addView(left)
+        addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })
+        addView(mid)
+        addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })
+        addView(right)
+    })
+}
+
+private fun loadIcon(view: ImageView, url: String?) {
+    if (url.isNullOrBlank()) return
+    Thread {
+        try {
+            val bmp = URL(url).openStream().use { BitmapFactory.decodeStream(it) } ?: return@Thread
+            view.post {
+                view.background = null
+                view.setImageBitmap(bmp)
+            }
+        } catch (_: Exception) {
+        }
+    }.start()
 }
 
 private class BalanceBar(

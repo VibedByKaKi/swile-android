@@ -23,6 +23,7 @@ data class OperationItem(
     val currency: String,
     val walletAmount: Double?,
     val voucherAmount: Double?,
+    val iconUrl: String?,
 )
 
 data class SwileDashboard(
@@ -72,12 +73,15 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
     for (i in 0 until items.length()) {
         val op = items.optJSONObject(i) ?: continue
         val amtObj = op.optJSONObject("amount")
-        val amtValue = when {
+        val amtCurrencyObj = amtObj?.optJSONObject("currency")
+        val amtIsCents = amtCurrencyObj?.has("iso_3") == true
+        val rawAmt = when {
             amtObj != null -> amtObj.optDouble("value", 0.0)
             op.has("amount") -> op.optDouble("amount", 0.0)
             else -> 0.0
         }
-        val amtCurrency = amtObj?.optJSONObject("currency")?.optString("symbol", "€")
+        val amtValue = if (amtIsCents) rawAmt / 100.0 else rawAmt
+        val amtCurrency = amtCurrencyObj?.optString("symbol", "€")
             ?: op.optJSONObject("currency")?.optString("symbol", "€") ?: "€"
         val label = op.str("name").ifBlank { op.str("message").ifBlank { op.str("displayType").ifBlank { op.str("display_type").ifBlank { "Operation" } } } }
         var walletAmount: Double? = null
@@ -86,7 +90,10 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
         if (txns != null) {
             for (j in 0 until txns.length()) {
                 val t = txns.optJSONObject(j) ?: continue
-                val tAmt = t.optJSONObject("amount")?.optDouble("value", 0.0) ?: 0.0
+                val tAmtObj = t.optJSONObject("amount")
+                val tCents = tAmtObj?.optJSONObject("currency")?.has("iso_3") == true
+                val tRaw = tAmtObj?.optDouble("value", 0.0) ?: 0.0
+                val tAmt = if (tCents) tRaw / 100.0 else tRaw
                 val wType = t.optJSONObject("wallet")?.optString("type", "") ?: ""
                 if (wType.contains("MEAL", true) || wType.contains("VOUCHER", true)) {
                     voucherAmount = (voucherAmount ?: 0.0) + tAmt
@@ -95,6 +102,8 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 }
             }
         }
+        val iconUrl = op.optJSONObject("smallIcon")?.str("url")?.ifBlank { null }
+            ?: op.optJSONObject("largeIcon")?.str("url")?.ifBlank { null }
         out.add(
             OperationItem(
                 id = op.str("id"),
@@ -104,6 +113,7 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 currency = amtCurrency,
                 walletAmount = walletAmount,
                 voucherAmount = voucherAmount,
+                iconUrl = iconUrl,
             )
         )
     }
