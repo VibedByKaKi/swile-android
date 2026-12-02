@@ -107,6 +107,7 @@ private fun relativeTime(at: Long): String {
 
 private fun Context.operationRow(op: OperationItem, authToken: String?): LinearLayout = column().apply {
     setPadding(0, dp(8), 0, dp(8))
+    setOnClickListener { showRawOperation(op) }
 
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -176,6 +177,19 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
         addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })
         addView(right)
     })
+}
+
+private fun Context.showRawOperation(op: OperationItem) {
+    val body = text(op.raw.toString(2), 12f, Palette.TEXT).apply {
+        typeface = android.graphics.Typeface.MONOSPACE
+        setTextIsSelectable(true)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
+    }
+    android.app.AlertDialog.Builder(this)
+        .setTitle(op.label)
+        .setView(android.widget.ScrollView(this).apply { addView(body) })
+        .setPositiveButton("Close", null)
+        .show()
 }
 
 private fun loadIcon(view: ImageView, url: String?, authToken: String?) {

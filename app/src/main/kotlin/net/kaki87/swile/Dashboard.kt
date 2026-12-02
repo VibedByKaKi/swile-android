@@ -25,6 +25,7 @@ data class OperationItem(
     val voucherAmount: Double?,
     val iconUrl: String?,
     val iconCategory: String?,
+    val raw: JSONObject,
 )
 
 data class SwileDashboard(
@@ -118,6 +119,7 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 voucherAmount = voucherAmount,
                 iconUrl = iconUrl,
                 iconCategory = iconCategory,
+                raw = op,
             )
         )
     }
