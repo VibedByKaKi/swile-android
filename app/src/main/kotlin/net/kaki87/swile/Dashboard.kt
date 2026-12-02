@@ -146,15 +146,19 @@ fun loadAllOperations(api: Api): Pair<JSONArray, String?> {
         val fresh = (0 until items.length())
             .mapNotNull { items.optJSONObject(it) }
             .filter { seen.add(it.str("id").ifBlank { it.toString() }) }
-        if (fresh.isEmpty()) break
+        if (fresh.isEmpty()) {
+            if (cursor != null) note = "Page ${page + 1} gave no new operations. Sent cursor: $cursor"
+            break
+        }
         fresh.forEach { all.put(it) }
-        cursor = json.keys().asSequence()
+        val cursorKey = json.keys().asSequence()
             .firstOrNull { (it.contains("cursor", true) || it.contains("next", true)) && (json.opt(it) as? String)?.isNotBlank() == true }
-            ?.let { json.optString(it) }
+        cursor = cursorKey?.let { json.optString(it) }
         if (cursor == null) {
             note = "No cursor in response keys: ${json.keys().asSequence().toList()}"
             break
         }
+        note = "Cursor key: $cursorKey"
     }
     return all to note
 }
