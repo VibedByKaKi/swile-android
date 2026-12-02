@@ -167,8 +167,15 @@ class MainActivity : Activity() {
             try {
                 val out = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
                 out.use { it.write(operations.toString(2).toByteArray()) }
-                val message = "Exported ${operations.length()} operations" + (note?.let { ". $it" } ?: "")
-                runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
+                val message = "Exported ${operations.length()} operations" + (note?.let { "\n\n$it" } ?: "")
+                runOnUiThread {
+                    // A dialog shows the full note, which a toast cuts off.
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Export")
+                        .setMessage(message)
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
             } catch (ex: Exception) {
                 runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
             }
