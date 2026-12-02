@@ -25,7 +25,12 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
     val walletUsable = wallet?.balance ?: 0.0
     val combined = voucherUsable + walletUsable
 
-    addView(card("Balance", trailing = "Last updated ${relativeTime(updatedAt)}") {
+    val updated = text("", 12f, Palette.MUTED).apply {
+        gravity = Gravity.END
+        textAlignment = View.TEXT_ALIGNMENT_TEXT_END
+        keepRelativeTime(updatedAt)
+    }
+    addView(card("Balance", trailing = updated) {
         if (d.wallets.isEmpty()) {
             note("No wallets found.")
         } else {
@@ -93,6 +98,25 @@ private fun categoryIcon(category: String?): Int = when (category?.lowercase()?.
     "holiday" -> R.drawable.ic_holiday_voucher_ds
     "spare_change" -> R.drawable.ic_spare_change_ds
     else -> R.drawable.ic_receipt_ds
+}
+
+/** Keeps "Last updated …" current while the view is on screen, redrawing every 30 seconds. */
+private fun TextView.keepRelativeTime(at: Long) {
+    val refresh = object : Runnable {
+        override fun run() {
+            text = "Last updated ${relativeTime(at)}"
+            postDelayed(this, 30_000)
+        }
+    }
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+            refresh.run()
+        }
+
+        override fun onViewDetachedFromWindow(v: View) {
+            removeCallbacks(refresh)
+        }
+    })
 }
 
 private fun relativeTime(at: Long): String {
