@@ -24,6 +24,7 @@ data class OperationItem(
     val walletAmount: Double?,
     val voucherAmount: Double?,
     val iconUrl: String?,
+    val iconCategory: String?,
 )
 
 data class SwileDashboard(
@@ -102,8 +103,9 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 }
             }
         }
-        val iconUrl = op.optJSONObject("smallIcon")?.str("url")?.ifBlank { null }
-            ?: op.optJSONObject("largeIcon")?.str("url")?.ifBlank { null }
+        val iconObj = op.optJSONObject("smallIcon") ?: op.optJSONObject("largeIcon")
+        val iconUrl = iconObj?.str("url")?.ifBlank { null }
+        val iconCategory = iconObj?.str("category")?.ifBlank { null }
         out.add(
             OperationItem(
                 id = op.str("id"),
@@ -114,6 +116,7 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 walletAmount = walletAmount,
                 voucherAmount = voucherAmount,
                 iconUrl = iconUrl,
+                iconCategory = iconCategory,
             )
         )
     }

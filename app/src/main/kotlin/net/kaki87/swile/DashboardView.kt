@@ -63,6 +63,39 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
     })
 }
 
+private fun categoryInitial(category: String?, label: String): String = when (category?.lowercase()) {
+    "mealvoucher" -> "M"
+    "gift" -> "G"
+    "currency" -> "€"
+    "creditcard" -> "C"
+    "wiretransfer" -> "W"
+    "refund" -> "R"
+    "pizza" -> "P"
+    "sushi" -> "S"
+    "market" -> "M"
+    "burger" -> "B"
+    "bakery" -> "B"
+    "butchery" -> "B"
+    "restaurant" -> "R"
+    "donation" -> "D"
+    "emission" -> "E"
+    "decommission" -> "D"
+    "shopping" -> "S"
+    "cashback" -> "C"
+    "mobility" -> "M"
+    "bike" -> "B"
+    "train" -> "T"
+    "car" -> "C"
+    "scooter" -> "S"
+    "invoice" -> "I"
+    "fuel" -> "F"
+    "expiration" -> "E"
+    "holiday" -> "H"
+    "receipt" -> "R"
+    "sparechange" -> "S"
+    else -> label.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+}
+
 private fun relativeTime(at: Long): String {
     val diff = ((System.currentTimeMillis() - at) / 1000).coerceAtLeast(0)
     return when {
@@ -80,9 +113,9 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
 
-        val icon = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(10) }
-            scaleType = ImageView.ScaleType.CENTER_CROP
+        val iconSize = dp(36)
+        val iconWrap = android.widget.FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(10) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Palette.DIVIDER)
@@ -94,7 +127,18 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
                 }
             }
         }
-        addView(icon)
+        val iconLetter = text(categoryInitial(op.iconCategory, op.label), 14f, Palette.MUTED, bold = true).apply {
+            gravity = Gravity.CENTER
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
+        }
+        val icon = ImageView(context).apply {
+            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        iconWrap.addView(iconLetter)
+        iconWrap.addView(icon)
+        addView(iconWrap)
         loadIcon(icon, op.iconUrl, authToken)
 
         addView(text(op.label, 14f, Palette.TEXT, bold = true).apply {
