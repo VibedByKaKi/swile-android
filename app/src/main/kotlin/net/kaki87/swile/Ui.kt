@@ -55,14 +55,26 @@ fun Context.column(padding: Int = 0) = LinearLayout(this).apply {
     setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
 }
 
-fun Context.card(title: String, content: LinearLayout.() -> Unit) = column(16).apply {
+fun Context.card(title: String, trailing: String? = null, content: LinearLayout.() -> Unit) = column(16).apply {
     background = GradientDrawable().apply {
         setColor(Palette.CARD)
         cornerRadius = dp(12).toFloat()
     }
     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         .apply { setMargins(dp(12), dp(6), dp(12), dp(6)) }
-    addView(text(title, 18f, Palette.ACCENT, bold = true))
+    addView(LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        addView(context.text(title, 18f, Palette.ACCENT, bold = true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        if (!trailing.isNullOrBlank()) {
+            addView(context.text(trailing, 12f, Palette.MUTED).apply {
+                gravity = android.view.Gravity.END
+                textAlignment = View.TEXT_ALIGNMENT_TEXT_END
+            })
+        }
+    })
     content()
 }
 

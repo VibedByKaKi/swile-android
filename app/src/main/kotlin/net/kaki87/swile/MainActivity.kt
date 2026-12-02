@@ -120,7 +120,7 @@ class MainActivity : Activity() {
                 val dashboard = loadSwileDashboard(api)
                 runOnUiThread {
                     content.removeAllViews()
-                    content.addView(dashboardView(dashboard))
+                    content.addView(dashboardView(dashboard, session.token))
                     status.visibility = View.GONE
                 }
             } catch (ex: ApiException) {
@@ -129,7 +129,7 @@ class MainActivity : Activity() {
                         val dashboard = loadSwileDashboard(api)
                         runOnUiThread {
                             content.removeAllViews()
-                            content.addView(dashboardView(dashboard))
+                            content.addView(dashboardView(dashboard, session.token))
                             status.visibility = View.GONE
                         }
                         return@background

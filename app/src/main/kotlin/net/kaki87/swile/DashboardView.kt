@@ -14,7 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.net.URL
 
-fun Context.dashboardView(d: SwileDashboard) = column().apply {
+fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedAt: Long = System.currentTimeMillis()) = column().apply {
     val voucher = d.wallets.firstOrNull { it.type.contains("MEAL", true) || it.type.contains("VOUCHER", true) }
     val wallet = d.wallets.firstOrNull { it.type.contains("CURRENCY", true) || it.type.contains("WALLET", true) }
         ?: d.wallets.firstOrNull { it != voucher }
@@ -24,7 +24,7 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
     val walletUsable = wallet?.balance ?: 0.0
     val combined = voucherUsable + walletUsable
 
-    addView(card("Balance") {
+    addView(card("Balance", trailing = "Last updated ${relativeTime(updatedAt)}") {
         if (d.wallets.isEmpty()) {
             note("No wallets found.")
         } else {
@@ -47,13 +47,23 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
         } else {
             d.operations.forEachIndexed { idx, op ->
                 if (idx > 0) divider()
-                addView(operationRow(op))
+                addView(operationRow(op, authToken))
             }
         }
     })
 }
 
-private fun Context.operationRow(op: OperationItem): LinearLayout = column().apply {
+private fun relativeTime(at: Long): String {
+    val diff = ((System.currentTimeMillis() - at) / 1000).coerceAtLeast(0)
+    return when {
+        diff < 60 -> "just now"
+        diff < 3600 -> "${diff / 60} min ago"
+        diff < 86400 -> "${diff / 3600} h ago"
+        else -> "${diff / 86400} d ago"
+    }
+}
+
+private fun Context.operationRow(op: OperationItem, authToken: String?): LinearLayout = column().apply {
     setPadding(0, dp(8), 0, dp(8))
 
     addView(LinearLayout(context).apply {
@@ -75,7 +85,7 @@ private fun Context.operationRow(op: OperationItem): LinearLayout = column().app
             }
         }
         addView(icon)
-        loadIcon(icon, op.iconUrl)
+        loadIcon(icon, op.iconUrl, authToken)
 
         addView(text(op.label, 14f, Palette.TEXT, bold = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -112,11 +122,17 @@ private fun Context.operationRow(op: OperationItem): LinearLayout = column().app
     })
 }
 
-private fun loadIcon(view: ImageView, url: String?) {
+private fun loadIcon(view: ImageView, url: String?, authToken: String?) {
     if (url.isNullOrBlank()) return
     Thread {
         try {
-            val bmp = URL(url).openStream().use { BitmapFactory.decodeStream(it) } ?: return@Thread
+            val conn = URL(url).openConnection() as java.net.HttpURLConnection
+            if (!authToken.isNullOrBlank()) conn.setRequestProperty("Authorization", "Bearer $authToken")
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            val bmp = conn.inputStream.use { BitmapFactory.decodeStream(it) }
+            conn.disconnect()
+            if (bmp == null) return@Thread
             view.post {
                 view.background = null
                 view.setImageBitmap(bmp)
