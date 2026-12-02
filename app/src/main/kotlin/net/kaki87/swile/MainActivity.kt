@@ -36,6 +36,7 @@ class MainActivity : Activity() {
             setTextColor(Palette.MUTED)
             isChecked = session.savedPassword != null
         }
+        val code = field("Code de confirmation", InputType.TYPE_CLASS_NUMBER).apply { visibility = View.GONE }
         val message = text(error ?: "", 13f, Palette.ERROR)
         val submit = Button(this).apply { text = "Se connecter" }
 
@@ -44,14 +45,31 @@ class MainActivity : Activity() {
             message.text = ""
             val e = email.text.toString().trim()
             val p = password.text.toString()
+            val c = code.text.toString().trim()
             val keep = remember.isChecked
             background {
                 try {
-                    api.login(e, p)
+                    api.login(e, p, c.ifBlank { null })
                     session.savedPassword = if (keep) p else null
                     runOnUiThread { showDashboard() }
+                } catch (ex: ApiException) {
+                    runOnUiThread {
+                        val needsCode = ex.code == "missing_authentication_code" ||
+                            (ex.message ?: "").contains("authentication_code", true) ||
+                            (ex.message ?: "").contains("code", true) && ex.status == 401
+                        if (needsCode && code.visibility != View.VISIBLE) {
+                            code.visibility = View.VISIBLE
+                            message.setTextColor(Palette.MUTED)
+                            message.text = "Un code de confirmation vous a été envoyé par email."
+                        } else {
+                            message.setTextColor(Palette.ERROR)
+                            message.text = ex.message ?: "Erreur réseau"
+                        }
+                        submit.isEnabled = true
+                    }
                 } catch (ex: Exception) {
                     runOnUiThread {
+                        message.setTextColor(Palette.ERROR)
                         message.text = ex.message ?: "Erreur réseau"
                         submit.isEnabled = true
                     }
@@ -66,7 +84,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(text("Swile", 28f, Palette.ACCENT, bold = true))
                 addView(text("Connectez-vous pour consulter vos soldes et opérations en lecture seule.", 14f, Palette.MUTED))
-                addView(email); addView(password); addView(remember); addView(message); addView(submit)
+                addView(email); addView(password); addView(remember); addView(code); addView(message); addView(submit)
             })
         })
     }

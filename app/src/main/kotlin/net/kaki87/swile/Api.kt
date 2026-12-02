@@ -22,7 +22,7 @@ private const val BFF = "https://employee-bff-api.swile.co"
 private const val NEOBANK = "https://neobank-api.swile.co"
 private const val CLIENT_ID = "533bf5c8dbd05ef18fd01e2bbbab3d7f69e3511dd08402862b5de63b9a238923"
 
-class ApiException(val status: Int, message: String) : Exception(message)
+class ApiException(val status: Int, message: String, val code: String? = null) : Exception(message)
 
 /** Token and optional password, kept in app-private storage. The password is encrypted with an Android Keystore key. */
 class Session(context: Context) {
@@ -83,13 +83,15 @@ class Session(context: Context) {
 
 class Api(private val session: Session) {
 
-    fun login(email: String, password: String) {
-        val form = formBody(
+    fun login(email: String, password: String, authenticationCode: String? = null) {
+        val params = mutableListOf(
             "grant_type" to "password",
             "client_id" to CLIENT_ID,
             "username" to email,
             "password" to password,
         )
+        if (!authenticationCode.isNullOrBlank()) params.add("authentication_code" to authenticationCode)
+        val form = formBody(*params.toTypedArray())
         val res = json(call("POST", "$DIRECTORY/oauth/token", form, "application/x-www-form-urlencoded", auth = false))
             ?: throw ApiException(0, "Réponse vide")
         session.email = email
@@ -146,17 +148,22 @@ class Api(private val session: Session) {
             }
             val status = conn.responseCode
             val text = (if (status < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }
-            if (status >= 400) throw ApiException(status, errorMessage(text) ?: "Erreur $status")
+            if (status >= 400) {
+                val o = errorBody(text)
+                val code = o?.optString("code")?.ifEmpty { o.optString("error") }?.ifEmpty { null }
+                throw ApiException(status, errorMessage(o, text) ?: "Erreur $status", code)
+            }
             return text?.takeIf { it.isNotBlank() }
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun errorMessage(text: String?): String? = runCatching {
-        val o = JSONObject(text!!)
-        o.optString("error_description").ifEmpty { o.optString("message") }.ifEmpty { o.optString("error") }.ifEmpty { null }
-    }.getOrNull()
+    private fun errorBody(text: String?): JSONObject? = runCatching { JSONObject(text!!) }.getOrNull()
+
+    private fun errorMessage(o: JSONObject?, text: String?): String? =
+        o?.optString("error_description")?.ifEmpty { o.optString("message").ifEmpty { o.optString("error") } }?.ifEmpty { null }
+            ?: text?.takeIf { it.isNotBlank() }
 
     private fun parse(text: String?): Any? = text?.let { JSONTokener(it).nextValue() }
     private fun json(text: String?): JSONObject? = parse(text) as? JSONObject
