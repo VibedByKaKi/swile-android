@@ -23,7 +23,7 @@ class MainActivity : Activity() {
     private lateinit var session: Session
     private lateinit var api: Api
     // Operations waiting to be written once the user picks a file.
-    private var pendingExport: JSONArray? = null
+    private var pendingExport: Pair<JSONArray, String?>? = null
 
     companion object {
         private const val REQUEST_EXPORT = 1
@@ -138,9 +138,9 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Exporting…", Toast.LENGTH_SHORT).show()
         background {
             try {
-                val operations = loadAllOperations(api)
+                val result = loadAllOperations(api)
                 runOnUiThread {
-                    pendingExport = operations
+                    pendingExport = result
                     val name = "swile-operations-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json"
                     startActivityForResult(
                         Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -158,15 +158,17 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val operations = pendingExport
+        val pending = pendingExport
         pendingExport = null
         val uri = data?.data
-        if (requestCode != REQUEST_EXPORT || operations == null || resultCode != RESULT_OK || uri == null) return
+        if (requestCode != REQUEST_EXPORT || pending == null || resultCode != RESULT_OK || uri == null) return
+        val (operations, note) = pending
         background {
             try {
                 val out = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
                 out.use { it.write(operations.toString(2).toByteArray()) }
-                runOnUiThread { Toast.makeText(this, "Exported ${operations.length()} operations", Toast.LENGTH_LONG).show() }
+                val message = "Exported ${operations.length()} operations" + (note?.let { ". $it" } ?: "")
+                runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
             } catch (ex: Exception) {
                 runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
             }

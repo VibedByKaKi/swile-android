@@ -132,12 +132,14 @@ private const val EXPORT_MAX_PAGES = 500
 
 /**
  * Pages through every user operation through the v3 endpoint and returns the raw objects.
- * Paging stops when the response has no next cursor, a page is empty, or a page only repeats operations already seen.
+ * Paging stops when a page is empty, a page only repeats operations already seen, or the response
+ * has no string key named like a cursor. The note names the response's keys in that last case.
  */
-fun loadAllOperations(api: Api): JSONArray {
+fun loadAllOperations(api: Api): Pair<JSONArray, String?> {
     val all = JSONArray()
     val seen = HashSet<String>()
     var cursor: String? = null
+    var note: String? = null
     for (page in 0 until EXPORT_MAX_PAGES) {
         val json = api.getUserOperationsV3(cursor, per = EXPORT_PAGE_SIZE)
         val items = json.optJSONArray("items") ?: json.optJSONArray("operations") ?: JSONArray()
@@ -146,9 +148,15 @@ fun loadAllOperations(api: Api): JSONArray {
             .filter { seen.add(it.str("id").ifBlank { it.toString() }) }
         if (fresh.isEmpty()) break
         fresh.forEach { all.put(it) }
-        cursor = json.str("next_cursor").ifBlank { json.str("nextCursor") }.ifBlank { null } ?: break
+        cursor = json.keys().asSequence()
+            .firstOrNull { (it.contains("cursor", true) || it.contains("next", true)) && (json.opt(it) as? String)?.isNotBlank() == true }
+            ?.let { json.optString(it) }
+        if (cursor == null) {
+            note = "No cursor in response keys: ${json.keys().asSequence().toList()}"
+            break
+        }
     }
-    return all
+    return all to note
 }
 
 private fun fetchOperations(api: Api, walletId: String): List<OperationItem> =
