@@ -167,9 +167,9 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
             addView(context.text(" $value", 13f, Palette.TEXT))
         }
 
-        val left = pair("Meal vouchers", fmtMoney(op.voucherAmount ?: 0.0, op.currency))
-        val mid = pair("Wallet", fmtMoney(op.walletAmount ?: 0.0, op.currency))
-        val right = pair("Total", fmtMoney(op.amount, op.currency))
+        val left = pair("Meal vouchers", fmtSignedMoney(op.voucherAmount ?: 0.0, op.currency))
+        val mid = pair("Wallet", fmtSignedMoney(op.walletAmount ?: 0.0, op.currency))
+        val right = pair("Total", fmtSignedMoney(op.amount, op.currency))
 
         addView(left)
         addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })

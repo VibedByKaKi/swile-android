@@ -161,8 +161,9 @@ private fun fetchOperationsPerWallet(api: Api, wallets: List<WalletItem>): List<
 }
 
 fun fmtMoney(v: Double, sym: String = "€"): String = String.format(Locale.US, "%.2f %s", v, sym)
+fun fmtSignedMoney(v: Double, sym: String = "€"): String = (if (v > 0) "+" else "") + fmtMoney(v, sym)
 fun fmtDate(iso: String): String {
     val d = Regex("""(\d{4})-(\d{2})-(\d{2})""").find(iso)?.destructured?.let { (y, m, day) -> "$day/$m/$y" } ?: return iso
-    val t = Regex("""T(\d{2}):(\d{2})""").find(iso)?.destructured?.let { (h, min) -> "$h:$min" }
+    val t = Regex("""T(\d{2}):(\d{2}(?::\d{2})?)""").find(iso)?.destructured?.let { (h, rest) -> "$h:$rest" }
     return if (t != null) "$d $t" else d
 }
