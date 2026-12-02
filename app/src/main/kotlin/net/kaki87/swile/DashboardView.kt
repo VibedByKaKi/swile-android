@@ -63,37 +63,36 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
     })
 }
 
-private fun categoryInitial(category: String?, label: String): String = when (category?.lowercase()) {
-    "mealvoucher" -> "M"
-    "gift" -> "G"
-    "currency" -> "€"
-    "creditcard" -> "C"
-    "wiretransfer" -> "W"
-    "refund" -> "R"
-    "pizza" -> "P"
-    "sushi" -> "S"
-    "market" -> "M"
-    "burger" -> "B"
-    "bakery" -> "B"
-    "butchery" -> "B"
-    "restaurant" -> "R"
-    "donation" -> "D"
-    "emission" -> "E"
-    "decommission" -> "D"
-    "shopping" -> "S"
-    "cashback" -> "C"
-    "mobility" -> "M"
-    "bike" -> "B"
-    "train" -> "T"
-    "car" -> "C"
-    "scooter" -> "S"
-    "invoice" -> "I"
-    "fuel" -> "F"
-    "expiration" -> "E"
-    "holiday" -> "H"
-    "receipt" -> "R"
-    "sparechange" -> "S"
-    else -> label.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+private fun categoryIcon(category: String?): Int = when (category?.lowercase()?.replace("-", "_")) {
+    "meal_voucher", "mealvoucher" -> R.drawable.ic_wallet_ds
+    "gift" -> R.drawable.ic_gift_ds
+    "currency", "pot", "spare_change", "sparechange" -> R.drawable.ic_wallet_ds
+    "credit_card", "creditcard" -> R.drawable.ic_card_ds
+    "wire_transfer", "wiretransfer", "bank" -> R.drawable.ic_bank_ds
+    "refund" -> R.drawable.ic_refund_ds
+    "pizza" -> R.drawable.ic_pizza_ds
+    "sushi" -> R.drawable.ic_sushi_ds
+    "market", "supermarket", "grocery" -> R.drawable.ic_supermarket_ds
+    "burger" -> R.drawable.ic_burger_ds
+    "bakery", "croissant" -> R.drawable.ic_croissant_ds
+    "butchery" -> R.drawable.ic_fork_knife_ds
+    "restaurant", "fast_food", "fastfood" -> R.drawable.ic_fork_knife_ds
+    "shopping" -> R.drawable.ic_shopping_bag_ds
+    "cashback" -> R.drawable.ic_refund_ds
+    "mobility" -> R.drawable.ic_subway_ds
+    "bike" -> R.drawable.ic_bike_ds
+    "train", "subway" -> R.drawable.ic_subway_ds
+    "car" -> R.drawable.ic_car_rental_ds
+    "scooter" -> R.drawable.ic_scooter_ds
+    "invoice", "receipt" -> R.drawable.ic_receipt_ds
+    "fuel" -> R.drawable.ic_fuel_ds
+    "update" -> R.drawable.ic_update_ds
+    "expiration", "pending", "time" -> R.drawable.ic_time_ds
+    "holiday" -> R.drawable.ic_holiday_voucher_ds
+    "donation" -> R.drawable.ic_donation_ds
+    "emission", "decommission" -> R.drawable.ic_card_ds
+    "error" -> R.drawable.ic_error_ds
+    else -> R.drawable.ic_wallet_ds
 }
 
 private fun relativeTime(at: Long): String {
@@ -114,32 +113,19 @@ private fun Context.operationRow(op: OperationItem, authToken: String?): LinearL
         gravity = Gravity.CENTER_VERTICAL
 
         val iconSize = dp(36)
-        val iconWrap = android.widget.FrameLayout(context).apply {
+        val iconPad = dp(8)
+        val iconRes = categoryIcon(op.iconCategory)
+        addView(ImageView(context).apply {
             layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(10) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Palette.DIVIDER)
             }
-            clipToOutline = true
-            outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: android.graphics.Outline) {
-                    outline.setOval(0, 0, view.width, view.height)
-                }
-            }
-        }
-        val iconLetter = text(categoryInitial(op.iconCategory, op.label), 14f, Palette.MUTED, bold = true).apply {
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
-        }
-        val icon = ImageView(context).apply {
-            layoutParams = android.widget.FrameLayout.LayoutParams(iconSize, iconSize)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }
-        iconWrap.addView(iconLetter)
-        iconWrap.addView(icon)
-        addView(iconWrap)
-        loadIcon(icon, op.iconUrl, authToken)
+            setPadding(iconPad, iconPad, iconPad, iconPad)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageResource(iconRes)
+            imageTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT)
+        })
 
         addView(text(op.label, 14f, Palette.TEXT, bold = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
