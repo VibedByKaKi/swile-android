@@ -1,6 +1,10 @@
 package net.kaki87.swile
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.View
 import android.widget.LinearLayout
 
 fun Context.dashboardView(d: SwileDashboard) = column().apply {
@@ -8,30 +12,25 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
     val wallet = d.wallets.firstOrNull { it.type.contains("CURRENCY", true) || it.type.contains("WALLET", true) }
         ?: d.wallets.firstOrNull { it != voucher }
 
-    addView(card("Soldes") {
+    val voucherTotal = voucher?.balance ?: 0.0
+    val voucherUsable = voucher?.dailyAvailable ?: voucherTotal
+    val walletUsable = wallet?.balance ?: 0.0
+    val combined = voucherUsable + walletUsable
+
+    addView(card("Balance") {
         if (d.wallets.isEmpty()) {
             note("Aucun portefeuille trouvé.")
         } else {
-            d.wallets.forEach { w ->
-                subtitle(w.label)
-                row("Type", typeLabel(w.type))
-                row("Solde", fmtMoney(w.balance, w.currency))
-                if (w.dailyAvailable != null) {
-                    row("Plafond journalier restant", fmtMoney(w.dailyAvailable, w.currency))
-                }
+            if (wallet != null) row("Personal wallet", "${fmtMoney(walletUsable, wallet.currency)} usable")
+            if (voucher != null) row("Meal vouchers", "${fmtMoney(voucherTotal, voucher.currency)} total, ${fmtMoney(voucherUsable, voucher.currency)} usable")
+            if (voucher != null || wallet != null) row("Combined", "${fmtMoney(combined, voucher?.currency ?: wallet?.currency ?: "€")} usable")
+            if (combined > 0.0) {
+                addView(BalanceBar(context, voucherUsable, voucherTotal, walletUsable, combined).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(14)).apply {
+                        topMargin = context.dp(12)
+                    }
+                })
             }
-        }
-    })
-
-    addView(card("Plafond journalier") {
-        val voucherDaily = voucher?.dailyAvailable
-        if (voucherDaily != null) {
-            row("Restant titres-resto", fmtMoney(voucherDaily, voucher.currency))
-            val walletBal = wallet?.balance ?: 0.0
-            val combined = voucherDaily + walletBal
-            row("Titres-resto + portefeuille", fmtMoney(combined, voucher.currency))
-        } else {
-            note("Aucun plafond journalier titres-resto disponible.")
         }
     })
 
@@ -51,11 +50,54 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
     })
 }
 
-private fun typeLabel(type: String): String = when {
-    type.contains("MEAL", true) || type.contains("VOUCHER", true) -> "Titres-resto"
-    type.contains("CURRENCY", true) -> "Portefeuille"
-    type.contains("GIFT", true) -> "Cadeaux"
-    type.contains("MOBILITY", true) -> "Mobilité"
-    type.isBlank() -> "Inconnu"
-    else -> type
+private class BalanceBar(
+    context: Context,
+    private val voucherUsable: Double,
+    private val voucherTotal: Double,
+    private val walletUsable: Double,
+    private val combined: Double,
+) : View(context) {
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.DIVIDER }
+    private val voucherPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B8DEF.toInt() }
+    private val walletPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.ACCENT }
+    private val rect = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val r = height / 2f
+        rect.set(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(rect, r, r, bgPaint)
+        if (combined <= 0.0) return
+
+        val voucherW = (width * (voucherUsable / combined)).toFloat()
+        val walletW = width - voucherW
+
+        // voucher portion: filled proportionally to usable amount of the day
+        if (voucherW > 0f) {
+            val fill = if (voucherTotal > 0.0) (voucherUsable / voucherTotal).coerceIn(0.0, 1.0) else 1.0
+            val fillW = (voucherW * fill).toFloat()
+            voucherPaint.alpha = 90
+            rect.set(0f, 0f, voucherW, height.toFloat())
+            canvas.drawRoundRect(rect, r, r, voucherPaint)
+            voucherPaint.alpha = 255
+            if (fillW > 0f) {
+                rect.set(0f, 0f, fillW, height.toFloat())
+                canvas.drawRect(rect, voucherPaint)
+                // round left edge
+                rect.set(0f, 0f, minOf(fillW, height.toFloat()), height.toFloat())
+                canvas.drawRoundRect(rect, r, r, voucherPaint)
+            }
+        }
+
+        // wallet portion: always filled
+        if (walletW > 0f) {
+            rect.set(voucherW, 0f, width.toFloat(), height.toFloat())
+            canvas.drawRoundRect(rect, r, r, walletPaint)
+            // square off the inner edge so portions join cleanly
+            if (voucherW > 0f) {
+                rect.set(voucherW, 0f, voucherW + minOf(walletW, r), height.toFloat())
+                canvas.drawRect(rect, walletPaint)
+            }
+        }
+    }
 }
