@@ -13,8 +13,9 @@ android {
         applicationId = "net.kaki87.swile"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        // CI passes a fresh value on every build so Obtainium sees an update.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.1"
     }
 
     signingConfigs {

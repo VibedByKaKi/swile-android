@@ -31,6 +31,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
@@ -47,3 +49,9 @@ jobs:
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest swile.apk --target "$GITHUB_SHA" \
             --prerelease --title "Latest build" --notes "APK built from $GITHUB_SHA."
+          # A versioned prerelease gives Obtainium a tag that changes on every build;
+          # the rolling "latest" tag alone never looks like an update.
+          version="1.0.${GITHUB_RUN_NUMBER}"
+          gh release delete "v$version" --cleanup-tag --yes || true
+          gh release create "v$version" swile.apk --target "$GITHUB_SHA" \
+            --prerelease --title "v$version" --notes "APK built from $GITHUB_SHA."
