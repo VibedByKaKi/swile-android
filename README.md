@@ -7,6 +7,11 @@ Lightweight pure-Kotlin Android client for Swile, read-only: personal wallet and
 
 The APK is a rolling GitHub prerelease on the [`latest`](https://github.com/VibedByKaKi/swile-android/releases/tag/latest) tag. Direct download: [swile.apk](https://github.com/VibedByKaKi/swile-android/releases/download/latest/swile.apk). The release title carries the version (`1.0.<build>`); in Obtainium, keep **Include pre-releases** on, enable **Release title as version** (the badge below does), and leave **Verify latest tag** off: a repo with only a prerelease has no stable release for that check.
 
+## Screenshots
+
+| ![](./screenshots/1_dashboard.webp) | ![](./screenshots/2_widget.webp) |
+| --- | --- |
+
 ## What this app does
 
 - **No dependencies.** Pure Kotlin with no AndroidX, no Compose and no third-party library. The UI uses platform views, and the network layer uses `HttpURLConnection` and `org.json`.
