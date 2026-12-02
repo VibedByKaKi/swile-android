@@ -116,12 +116,12 @@ class Api(private val session: Session) {
     }
 
     fun getWallets(): JSONObject {
-        return json(call("GET", "$BFF/wallets/get-wallets", auth = true, apiVersion = 1))
+        return json(call("GET", "$BFF/api/wallets/get-wallets", auth = true, apiVersion = 1))
             ?: throw ApiException(0, "Réponse vide")
     }
 
     fun getWalletOperations(walletId: String, before: String? = null, per: Int = 20): JSONObject {
-        val q = StringBuilder("$NEOBANK/operations/list-wallet-operations?wallet_id=${enc(walletId)}&per=$per")
+        val q = StringBuilder("$NEOBANK/api/v1/operations/list-wallet-operations?wallet_id=${enc(walletId)}&per=$per")
         if (!before.isNullOrBlank()) q.append("&before=${enc(before)}")
         return json(call("GET", q.toString(), auth = true, apiVersion = 1))
             ?: throw ApiException(0, "Réponse vide")
