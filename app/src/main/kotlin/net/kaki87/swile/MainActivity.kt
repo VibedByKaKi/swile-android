@@ -28,17 +28,17 @@ class MainActivity : Activity() {
 
     private fun showLogin(error: String? = null) {
         val email = field("Email", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS).apply { setText(session.email) }
-        val password = field("Mot de passe", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
+        val password = field("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
             setText(session.savedPassword ?: "")
         }
         val remember = CheckBox(this).apply {
-            text = "Se souvenir du mot de passe"
+            text = "Remember password"
             setTextColor(Palette.MUTED)
             isChecked = session.savedPassword != null
         }
-        val code = field("Code de confirmation", InputType.TYPE_CLASS_NUMBER).apply { visibility = View.GONE }
+        val code = field("Confirmation code", InputType.TYPE_CLASS_NUMBER).apply { visibility = View.GONE }
         val message = text(error ?: "", 13f, Palette.ERROR)
-        val submit = Button(this).apply { text = "Se connecter" }
+        val submit = Button(this).apply { text = "Sign in" }
 
         submit.setOnClickListener {
             submit.isEnabled = false
@@ -60,17 +60,17 @@ class MainActivity : Activity() {
                         if (needsCode && code.visibility != View.VISIBLE) {
                             code.visibility = View.VISIBLE
                             message.setTextColor(Palette.MUTED)
-                            message.text = "Un code de confirmation vous a été envoyé par email."
+                            message.text = "A confirmation code was sent to your email."
                         } else {
                             message.setTextColor(Palette.ERROR)
-                            message.text = ex.message ?: "Erreur réseau"
+                            message.text = ex.message ?: "Network error"
                         }
                         submit.isEnabled = true
                     }
                 } catch (ex: Exception) {
                     runOnUiThread {
                         message.setTextColor(Palette.ERROR)
-                        message.text = ex.message ?: "Erreur réseau"
+                        message.text = ex.message ?: "Network error"
                         submit.isEnabled = true
                     }
                 }
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
             addView(column(24).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(text("Swile", 28f, Palette.ACCENT, bold = true))
-                addView(text("Connectez-vous pour consulter vos soldes et opérations en lecture seule.", 14f, Palette.MUTED))
+                addView(text("Sign in to view your balances and operations in read-only mode.", 14f, Palette.MUTED))
                 addView(email); addView(password); addView(remember); addView(code); addView(message); addView(submit)
             })
         })
@@ -91,9 +91,9 @@ class MainActivity : Activity() {
 
     private fun showDashboard() {
         val content = column()
-        val status = text("Chargement…", 14f, Palette.MUTED).apply { setPadding(dp(16), dp(16), dp(16), 0) }
-        val refresh = iconButton(R.drawable.ic_refresh, "Actualiser")
-        val logout = iconButton(R.drawable.ic_logout, "Déconnexion")
+        val status = text("Loading…", 14f, Palette.MUTED).apply { setPadding(dp(16), dp(16), dp(16), 0) }
+        val refresh = iconButton(R.drawable.ic_refresh, "Refresh")
+        val logout = iconButton(R.drawable.ic_logout, "Sign out")
         refresh.setOnClickListener { load(content, status) }
         logout.setOnClickListener { session.clearToken(); showLogin() }
 
@@ -113,7 +113,7 @@ class MainActivity : Activity() {
     }
 
     private fun load(content: LinearLayout, status: TextView) {
-        status.text = "Chargement…"
+        status.text = "Loading…"
         status.visibility = View.VISIBLE
         background {
             try {
@@ -136,11 +136,11 @@ class MainActivity : Activity() {
                     } catch (_: Exception) {}
                 }
                 runOnUiThread {
-                    if (ex.status == 401) { session.clearToken(); showLogin("Session expirée, reconnectez-vous.") }
+                    if (ex.status == 401) { session.clearToken(); showLogin("Session expired, sign in again.") }
                     else status.text = ex.message
                 }
             } catch (ex: Exception) {
-                runOnUiThread { status.text = ex.message ?: "Erreur réseau" }
+                runOnUiThread { status.text = ex.message ?: "Network error" }
             }
         }
     }

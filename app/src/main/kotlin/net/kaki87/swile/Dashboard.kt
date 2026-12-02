@@ -41,7 +41,7 @@ fun loadSwileDashboard(api: Api): SwileDashboard {
         wallets.add(
             WalletItem(
                 id = w.str("id"),
-                label = w.str("label").ifBlank { w.str("name").ifBlank { "Portefeuille" } },
+                label = w.str("label").ifBlank { w.str("name").ifBlank { "Wallet" } },
                 type = w.str("type"),
                 balance = bal?.optDouble("value", 0.0) ?: 0.0,
                 currency = bal?.optJSONObject("currency")?.optString("symbol", "€") ?: "€",
@@ -50,32 +50,33 @@ fun loadSwileDashboard(api: Api): SwileDashboard {
         )
     }
 
-    val pool = Executors.newFixedThreadPool(4)
-    try {
-        val futures = wallets.filter { it.id.isNotBlank() }.map { wallet ->
-            pool.submit(Callable {
-                try { fetchOperations(api, wallet.id) } catch (_: Exception) { emptyList() }
-            })
+    val ops = try {
+        fetchOperations(api.getUserOperations(per = 30))
+    } catch (_: Exception) {
+        val pool = Executors.newFixedThreadPool(4)
+        try {
+            val futures = wallets.filter { it.id.isNotBlank() }.map { wallet ->
+                pool.submit(Callable {
+                    try { fetchOperations(api.getWalletOperations(wallet.id, per = 20)) } catch (_: Exception) { emptyList() }
+                })
+            }
+            val all = futures.flatMap { runCatching { it.get() }.getOrDefault(emptyList()) }
+            val seen = HashSet<String>()
+            all.filter { it.id.isBlank() || seen.add(it.id) }.sortedByDescending { it.date }.take(30)
+        } finally {
+            pool.shutdown()
         }
-        val all = futures.flatMap { runCatching { it.get() }.getOrDefault(emptyList()) }
-        val seen = HashSet<String>()
-        val ops = all.filter { it.id.isBlank() || seen.add(it.id) }
-            .sortedByDescending { it.date }
-            .take(30)
-        return SwileDashboard(wallets, ops)
-    } finally {
-        pool.shutdown()
     }
+    return SwileDashboard(wallets, ops)
 }
 
-private fun fetchOperations(api: Api, walletId: String): List<OperationItem> {
-    val json = api.getWalletOperations(walletId, per = 20)
+private fun fetchOperations(json: JSONObject): List<OperationItem> {
     val items = json.optJSONArray("items") ?: json.optJSONArray("operations") ?: JSONArray()
     val out = mutableListOf<OperationItem>()
     for (i in 0 until items.length()) {
         val op = items.optJSONObject(i) ?: continue
         val amt = op.optJSONObject("amount")
-        val label = op.str("name").ifBlank { op.str("message").ifBlank { op.str("displayType").ifBlank { "Opération" } } }
+        val label = op.str("name").ifBlank { op.str("message").ifBlank { op.str("displayType").ifBlank { "Operation" } } }
         var walletAmount: Double? = null
         var voucherAmount: Double? = null
         val txns = op.optJSONArray("transactions")
@@ -105,6 +106,9 @@ private fun fetchOperations(api: Api, walletId: String): List<OperationItem> {
     }
     return out
 }
+
+private fun fetchOperations(api: Api, walletId: String): List<OperationItem> =
+    fetchOperations(api.getWalletOperations(walletId, per = 20))
 
 fun fmtMoney(v: Double, sym: String = "€"): String = String.format(Locale.US, "%.2f %s", v, sym)
 fun fmtDate(iso: String): String =

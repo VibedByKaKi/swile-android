@@ -20,7 +20,7 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
 
     addView(card("Balance") {
         if (d.wallets.isEmpty()) {
-            note("Aucun portefeuille trouvé.")
+            note("No wallets found.")
         } else {
             if (wallet != null) row("Personal wallet", "${fmtMoney(walletUsable, wallet.currency)} usable")
             if (voucher != null) row("Meal vouchers", "${fmtMoney(voucherTotal, voucher.currency)} total, ${fmtMoney(voucherUsable, voucher.currency)} usable")
@@ -35,17 +35,17 @@ fun Context.dashboardView(d: SwileDashboard) = column().apply {
         }
     })
 
-    addView(card("Historique des opérations") {
+    addView(card("Operations history") {
         if (d.operations.isEmpty()) {
-            note("Aucune opération.")
+            note("No operations.")
         } else {
             d.operations.forEachIndexed { idx, op ->
                 if (idx > 0) divider()
                 subtitle(op.label)
                 if (op.date.isNotBlank()) row("Date", fmtDate(op.date))
-                row("Montant", fmtMoney(op.amount, op.currency))
-                if (op.voucherAmount != null) row("Titres-resto", fmtMoney(op.voucherAmount, op.currency))
-                if (op.walletAmount != null) row("Portefeuille", fmtMoney(op.walletAmount, op.currency))
+                row("Amount", fmtMoney(op.amount, op.currency))
+                if (op.voucherAmount != null) row("Meal vouchers", fmtMoney(op.voucherAmount, op.currency))
+                if (op.walletAmount != null) row("Wallet", fmtMoney(op.walletAmount, op.currency))
             }
         }
     })

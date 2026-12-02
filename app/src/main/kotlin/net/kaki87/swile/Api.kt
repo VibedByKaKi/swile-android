@@ -124,7 +124,14 @@ class Api(private val session: Session) {
         val q = StringBuilder("$NEOBANK/api/v1/operations/list-wallet-operations?wallet_id=${enc(walletId)}&per=$per")
         if (!before.isNullOrBlank()) q.append("&before=${enc(before)}")
         return json(call("GET", q.toString(), auth = true, apiVersion = 1))
-            ?: throw ApiException(0, "Réponse vide")
+            ?: throw ApiException(0, "Empty response")
+    }
+
+    fun getUserOperations(before: String? = null, per: Int = 20): JSONObject {
+        val q = StringBuilder("$NEOBANK/api/v1/operations/list-user-operations?per=$per")
+        if (!before.isNullOrBlank()) q.append("&before=${enc(before)}")
+        return json(call("GET", q.toString(), auth = true, apiVersion = 1))
+            ?: throw ApiException(0, "Empty response")
     }
 
     private fun formBody(vararg pairs: Pair<String, String>): String =
@@ -140,7 +147,7 @@ class Api(private val session: Session) {
             conn.readTimeout = 30_000
             conn.setRequestProperty("Accept", "application/json")
             if (apiVersion != null) conn.setRequestProperty("X-API-Version", apiVersion.toString())
-            if (auth) conn.setRequestProperty("Authorization", "Bearer " + (session.token ?: throw ApiException(401, "Session expirée")))
+            if (auth) conn.setRequestProperty("Authorization", "Bearer " + (session.token ?: throw ApiException(401, "Session expired")))
             if (body != null) {
                 conn.doOutput = true
                 if (type != null) conn.setRequestProperty("Content-Type", type)
@@ -151,7 +158,7 @@ class Api(private val session: Session) {
             if (status >= 400) {
                 val o = errorBody(text)
                 val code = o?.optString("code")?.ifEmpty { o.optString("error") }?.ifEmpty { null }
-                throw ApiException(status, errorMessage(o, text) ?: "Erreur $status", code)
+                throw ApiException(status, errorMessage(o, text) ?: "Error $status", code)
             }
             return text?.takeIf { it.isNotBlank() }
         } finally {

@@ -144,5 +144,5 @@ fun Context.emailLink(address: String) = text(address, 14f, Palette.ACCENT).appl
 private fun Context.copy(value: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("email", value))
     // Android 13 and later show their own confirmation.
-    if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, "Adresse copiée", Toast.LENGTH_SHORT).show()
+    if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, "Address copied", Toast.LENGTH_SHORT).show()
 }
