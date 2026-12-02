@@ -185,11 +185,16 @@ private fun Context.showRawOperation(op: OperationItem) {
         setTextIsSelectable(true)
         setPadding(dp(16), dp(8), dp(16), dp(8))
     }
-    android.app.AlertDialog.Builder(this)
+    val dialog = android.app.AlertDialog.Builder(this)
         .setTitle(op.label)
         .setView(android.widget.ScrollView(this).apply { addView(body) })
+        .setNegativeButton("Copy", null)
         .setPositiveButton("Close", null)
         .show()
+    // Null listeners keep Copy from dismissing the dialog, so the JSON stays on screen.
+    dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+        copy(body.text.toString(), "Operation copied")
+    }
 }
 
 private fun loadIcon(view: ImageView, url: String?, authToken: String?) {
