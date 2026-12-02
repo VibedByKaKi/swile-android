@@ -113,7 +113,8 @@ object BalanceWidget {
     fun buildViews(context: Context): RemoteViews {
         Palette.init(context)
         val views = RemoteViews(context.packageName, R.layout.widget_balance)
-        views.setTextColor(R.id.title, Palette.ACCENT)
+        views.setInt(R.id.logo, "setColorFilter", Palette.ACCENT)
+        views.setInt(R.id.reload, "setColorFilter", Palette.ACCENT)
         views.setTextColor(R.id.updated, Palette.MUTED)
         views.setTextColor(R.id.message, Palette.MUTED)
         views.setOnClickPendingIntent(
@@ -122,6 +123,16 @@ object BalanceWidget {
                 context,
                 0,
                 Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
+        )
+        // The reload button fetches wallets in the background, the same as the 15-minute refresh.
+        views.setOnClickPendingIntent(
+            R.id.reload,
+            PendingIntent.getBroadcast(
+                context,
+                1,
+                Intent(context, BalanceWidgetRefreshReceiver::class.java).setAction(REFRESH_ACTION),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ),
         )
