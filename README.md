@@ -5,7 +5,7 @@ Lightweight pure-Kotlin Android client for Swile, read-only: personal wallet and
 | [![](.github/assets/get-it-on-github.png)](https://github.com/VibedByKaKi/swile-android/releases/tag/latest) | [![](.github/assets/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%20%22net.kaki87.swile%22%2C%20%22url%22%3A%20%22https%3A%2F%2Fgithub.com%2FVibedByKaKi%2Fswile-android%22%2C%20%22author%22%3A%20%22VibedByKaKi%22%2C%20%22name%22%3A%20%22Swile%22%2C%20%22preferredApkIndex%22%3A%200%2C%20%22additionalSettings%22%3A%20%22%7B%5C%22includePrereleases%5C%22%3A%20true%2C%20%5C%22fallbackToOlderReleases%5C%22%3A%20true%2C%20%5C%22apkFilterRegEx%5C%22%3A%20%5C%22.%2A%5C%5C%5C%5C.apk%24%5C%22%2C%20%5C%22releaseTitleAsVersion%5C%22%3A%20true%7D%22%7D) |
 | --- | --- |
 
-The APK is a rolling GitHub prerelease on the [`latest`](https://github.com/VibedByKaKi/swile-android/releases/tag/latest) tag. Direct download: [swile.apk](https://github.com/VibedByKaKi/swile-android/releases/download/latest/swile.apk). The release title carries the version (`1.0.<build>`); in Obtainium, keep **Include pre-releases** on and enable **Release title as version** (the badge below does).
+The APK is a rolling GitHub prerelease on the [`latest`](https://github.com/VibedByKaKi/swile-android/releases/tag/latest) tag. Direct download: [swile.apk](https://github.com/VibedByKaKi/swile-android/releases/download/latest/swile.apk). The release title carries the version (`1.0.<build>`); in Obtainium, keep **Include pre-releases** on, enable **Release title as version** (the badge below does), and leave **Verify latest tag** off: a repo with only a prerelease has no stable release for that check.
 
 ## What this app does
 

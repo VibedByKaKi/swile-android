@@ -46,6 +46,11 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk swile.apk
           ls -l swile.apk
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest swile.apk --target "$GITHUB_SHA" \
-            --prerelease --title "1.0.${GITHUB_RUN_NUMBER}" --notes "APK built from $GITHUB_SHA."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest swile.apk --clobber
+            gh release edit latest --title "1.0.${GITHUB_RUN_NUMBER}" \
+              --notes "APK built from $GITHUB_SHA." --prerelease
+          else
+            gh release create latest swile.apk --target "$GITHUB_SHA" \
+              --prerelease --title "1.0.${GITHUB_RUN_NUMBER}" --notes "APK built from $GITHUB_SHA."
+          fi
