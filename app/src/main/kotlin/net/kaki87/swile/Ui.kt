@@ -77,6 +77,7 @@ fun LinearLayout.row(label: String, value: String?) {
         addView(context.text(value, 14f).apply {
             setTextIsSelectable(true)
             textAlignment = View.TEXT_ALIGNMENT_TEXT_END
+            gravity = android.view.Gravity.END
             layoutParams = LinearLayout.LayoutParams(0, -2, if (label.isNotEmpty()) 0.6f else 1f)
         })
     })
