@@ -106,6 +106,6 @@ private fun fetchOperations(api: Api, walletId: String): List<OperationItem> {
     return out
 }
 
-fun fmtMoney(v: Double, sym: String = "€"): String = String.format(Locale.FRANCE, "%.2f %s", v, sym)
+fun fmtMoney(v: Double, sym: String = "€"): String = String.format(Locale.US, "%.2f %s", v, sym)
 fun fmtDate(iso: String): String =
     Regex("""(\d{4})-(\d{2})-(\d{2})""").find(iso)?.destructured?.let { (y, m, d) -> "$d/$m/$y" } ?: iso

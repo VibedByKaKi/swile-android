@@ -3,6 +3,7 @@ package net.kaki87.swile
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import android.widget.LinearLayout
@@ -61,6 +62,13 @@ private class BalanceBar(
     private val voucherPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5B8DEF.toInt() }
     private val walletPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Palette.ACCENT }
     private val rect = RectF()
+    private val path = Path()
+
+    private fun drawRound(canvas: Canvas, r: RectF, radii: FloatArray, paint: Paint) {
+        path.reset()
+        path.addRoundRect(r, radii, Path.Direction.CW)
+        canvas.drawPath(path, paint)
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -71,6 +79,9 @@ private class BalanceBar(
 
         val voucherW = (width * (voucherUsable / combined)).toFloat()
         val walletW = width - voucherW
+        val leftR = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+        val rightR = floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
+        val bothR = floatArrayOf(r, r, r, r, r, r, r, r)
 
         // voucher portion: filled proportionally to usable amount of the day
         if (voucherW > 0f) {
@@ -78,26 +89,18 @@ private class BalanceBar(
             val fillW = (voucherW * fill).toFloat()
             voucherPaint.alpha = 90
             rect.set(0f, 0f, voucherW, height.toFloat())
-            canvas.drawRoundRect(rect, r, r, voucherPaint)
+            drawRound(canvas, rect, leftR, voucherPaint)
             voucherPaint.alpha = 255
             if (fillW > 0f) {
                 rect.set(0f, 0f, fillW, height.toFloat())
-                canvas.drawRect(rect, voucherPaint)
-                // round left edge
-                rect.set(0f, 0f, minOf(fillW, height.toFloat()), height.toFloat())
-                canvas.drawRoundRect(rect, r, r, voucherPaint)
+                drawRound(canvas, rect, if (fillW >= voucherW - 1f) leftR else bothR, voucherPaint)
             }
         }
 
         // wallet portion: always filled
         if (walletW > 0f) {
             rect.set(voucherW, 0f, width.toFloat(), height.toFloat())
-            canvas.drawRoundRect(rect, r, r, walletPaint)
-            // square off the inner edge so portions join cleanly
-            if (voucherW > 0f) {
-                rect.set(voucherW, 0f, voucherW + minOf(walletW, r), height.toFloat())
-                canvas.drawRect(rect, walletPaint)
-            }
+            drawRound(canvas, rect, if (voucherW > 0f) rightR else bothR, walletPaint)
         }
     }
 }

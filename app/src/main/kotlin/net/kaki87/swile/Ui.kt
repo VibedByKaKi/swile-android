@@ -76,6 +76,7 @@ fun LinearLayout.row(label: String, value: String?) {
         if (label.isNotEmpty()) addView(context.text(label, 13f, Palette.MUTED).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 0.4f) })
         addView(context.text(value, 14f).apply {
             setTextIsSelectable(true)
+            textAlignment = View.TEXT_ALIGNMENT_TEXT_END
             layoutParams = LinearLayout.LayoutParams(0, -2, if (label.isNotEmpty()) 0.6f else 1f)
         })
     })
