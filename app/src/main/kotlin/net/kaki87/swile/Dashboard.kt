@@ -50,22 +50,18 @@ fun loadSwileDashboard(api: Api): SwileDashboard {
         )
     }
 
-    val ops = try {
-        fetchOperations(api.getUserOperations(per = 30))
-    } catch (_: Exception) {
-        val pool = Executors.newFixedThreadPool(4)
-        try {
-            val futures = wallets.filter { it.id.isNotBlank() }.map { wallet ->
-                pool.submit(Callable {
-                    try { fetchOperations(api.getWalletOperations(wallet.id, per = 20)) } catch (_: Exception) { emptyList() }
-                })
-            }
-            val all = futures.flatMap { runCatching { it.get() }.getOrDefault(emptyList()) }
-            val seen = HashSet<String>()
-            all.filter { it.id.isBlank() || seen.add(it.id) }.sortedByDescending { it.date }.take(30)
-        } finally {
-            pool.shutdown()
+    var ops = runCatching { fetchOperations(api.getUserOperations(per = 30)) }.getOrElse { e ->
+        if (e is ApiException && e.status == 401) throw e
+        emptyList()
+    }
+    if (ops.isEmpty()) {
+        ops = runCatching { fetchOperations(api.getUserOperationsV3(per = 30)) }.getOrElse { e ->
+            if (e is ApiException && e.status == 401) throw e
+            emptyList()
         }
+    }
+    if (ops.isEmpty()) {
+        ops = fetchOperationsPerWallet(api, wallets)
     }
     return SwileDashboard(wallets, ops)
 }
@@ -75,8 +71,15 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
     val out = mutableListOf<OperationItem>()
     for (i in 0 until items.length()) {
         val op = items.optJSONObject(i) ?: continue
-        val amt = op.optJSONObject("amount")
-        val label = op.str("name").ifBlank { op.str("message").ifBlank { op.str("displayType").ifBlank { "Operation" } } }
+        val amtObj = op.optJSONObject("amount")
+        val amtValue = when {
+            amtObj != null -> amtObj.optDouble("value", 0.0)
+            op.has("amount") -> op.optDouble("amount", 0.0)
+            else -> 0.0
+        }
+        val amtCurrency = amtObj?.optJSONObject("currency")?.optString("symbol", "€")
+            ?: op.optJSONObject("currency")?.optString("symbol", "€") ?: "€"
+        val label = op.str("name").ifBlank { op.str("message").ifBlank { op.str("displayType").ifBlank { op.str("display_type").ifBlank { "Operation" } } } }
         var walletAmount: Double? = null
         var voucherAmount: Double? = null
         val txns = op.optJSONArray("transactions")
@@ -97,8 +100,8 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 id = op.str("id"),
                 label = label,
                 date = op.str("date").ifBlank { op.str("createdAt") },
-                amount = amt?.optDouble("value", 0.0) ?: 0.0,
-                currency = amt?.optJSONObject("currency")?.optString("symbol", "€") ?: "€",
+                amount = amtValue,
+                currency = amtCurrency,
                 walletAmount = walletAmount,
                 voucherAmount = voucherAmount,
             )
@@ -109,6 +112,37 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
 
 private fun fetchOperations(api: Api, walletId: String): List<OperationItem> =
     fetchOperations(api.getWalletOperations(walletId, per = 20))
+
+private fun fetchOperationsPerWallet(api: Api, wallets: List<WalletItem>): List<OperationItem> {
+    val pool = Executors.newFixedThreadPool(4)
+    try {
+        val futures = wallets.filter { it.id.isNotBlank() }.map { wallet ->
+            pool.submit(Callable<List<OperationItem>> {
+                try {
+                    fetchOperations(api.getWalletOperations(wallet.id, per = 20))
+                } catch (e: ApiException) {
+                    if (e.status == 401) throw e
+                    emptyList()
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            })
+        }
+        val all = mutableListOf<OperationItem>()
+        for (f in futures) {
+            try {
+                all.addAll(f.get())
+            } catch (e: java.util.concurrent.ExecutionException) {
+                val cause = e.cause
+                if (cause is ApiException && cause.status == 401) throw cause
+            }
+        }
+        val seen = HashSet<String>()
+        return all.filter { it.id.isBlank() || seen.add(it.id) }.sortedByDescending { it.date }.take(30)
+    } finally {
+        pool.shutdown()
+    }
+}
 
 fun fmtMoney(v: Double, sym: String = "€"): String = String.format(Locale.US, "%.2f %s", v, sym)
 fun fmtDate(iso: String): String =
