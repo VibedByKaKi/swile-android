@@ -23,7 +23,7 @@ class MainActivity : Activity() {
     private lateinit var session: Session
     private lateinit var api: Api
     // Operations waiting to be written once the user picks a file.
-    private var pendingExport: Pair<JSONArray, String?>? = null
+    private var pendingExport: JSONArray? = null
 
     companion object {
         private const val REQUEST_EXPORT = 1
@@ -138,9 +138,9 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Exporting…", Toast.LENGTH_SHORT).show()
         background {
             try {
-                val result = loadAllOperations(api)
+                val operations = loadAllOperations(api)
                 runOnUiThread {
-                    pendingExport = result
+                    pendingExport = operations
                     val name = "swile-operations-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json"
                     startActivityForResult(
                         Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -162,20 +162,11 @@ class MainActivity : Activity() {
         pendingExport = null
         val uri = data?.data
         if (requestCode != REQUEST_EXPORT || pending == null || resultCode != RESULT_OK || uri == null) return
-        val (operations, note) = pending
         background {
             try {
                 val out = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
-                out.use { it.write(operations.toString(2).toByteArray()) }
-                val message = "Exported ${operations.length()} operations" + (note?.let { "\n\n$it" } ?: "")
-                runOnUiThread {
-                    // A dialog shows the full note, which a toast cuts off.
-                    android.app.AlertDialog.Builder(this)
-                        .setTitle("Export")
-                        .setMessage(message)
-                        .setPositiveButton("OK", null)
-                        .show()
-                }
+                out.use { it.write(pending.toString(2).toByteArray()) }
+                runOnUiThread { Toast.makeText(this, "Export saved", Toast.LENGTH_SHORT).show() }
             } catch (ex: Exception) {
                 runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
             }

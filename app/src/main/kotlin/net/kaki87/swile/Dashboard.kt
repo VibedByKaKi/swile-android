@@ -133,9 +133,9 @@ private const val EXPORT_MAX_PAGES = 500
 /**
  * Pages through every user operation through the v3 endpoint and returns the raw objects.
  * Paging stops when a page is empty, a page only repeats operations already seen, or the response
- * has no string key named like a cursor. The note names the response's keys in that last case.
+ * has no string key named like a cursor. The last operation gets an export_debug property describing how paging ended.
  */
-fun loadAllOperations(api: Api): Pair<JSONArray, String?> {
+fun loadAllOperations(api: Api): JSONArray {
     val all = JSONArray()
     val seen = HashSet<String>()
     var cursor: String? = null
@@ -160,7 +160,8 @@ fun loadAllOperations(api: Api): Pair<JSONArray, String?> {
         }
         note = "Cursor key: $cursorKey"
     }
-    return all to note
+    note?.let { all.optJSONObject(all.length() - 1)?.put("export_debug", it) }
+    return all
 }
 
 private fun fetchOperations(api: Api, walletId: String): List<OperationItem> =
