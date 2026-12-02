@@ -107,7 +107,13 @@ class MainActivity : Activity() {
                 addView(text("Swile", 22f, Palette.ACCENT, bold = true).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
                 addView(refresh); addView(logout)
             })
-            addView(ScrollView(context).apply { addView(column().apply { addView(status); addView(content) }) })
+            addView(column().apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                addView(status)
+                addView(content.apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                })
+            })
         })
         load(content, status)
     }

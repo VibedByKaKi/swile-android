@@ -15,6 +15,7 @@ import android.widget.TextView
 import java.net.URL
 
 fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedAt: Long = System.currentTimeMillis()) = column().apply {
+    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
     val voucher = d.wallets.firstOrNull { it.type.contains("MEAL", true) || it.type.contains("VOUCHER", true) }
     val wallet = d.wallets.firstOrNull { it.type.contains("CURRENCY", true) || it.type.contains("WALLET", true) }
         ?: d.wallets.firstOrNull { it != voucher }
@@ -41,14 +42,23 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
         }
     })
 
-    addView(card("Operations history") {
+    addView(card("Operations history") {}.apply {
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            setMargins(dp(12), dp(6), dp(12), dp(12))
+        }
         if (d.operations.isEmpty()) {
             note("No operations.")
         } else {
-            d.operations.forEachIndexed { idx, op ->
-                if (idx > 0) divider()
-                addView(operationRow(op, authToken))
-            }
+            addView(android.widget.ScrollView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                isVerticalScrollBarEnabled = true
+                addView(column().apply {
+                    d.operations.forEachIndexed { idx, op ->
+                        if (idx > 0) divider()
+                        addView(operationRow(op, authToken))
+                    }
+                })
+            })
         }
     })
 }
