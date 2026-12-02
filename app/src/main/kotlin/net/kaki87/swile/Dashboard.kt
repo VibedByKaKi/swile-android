@@ -104,8 +104,8 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
                 }
             }
         }
-        // The original app draws the list row from largeIcon, not smallIcon.
-        val iconObj = op.optJSONObject("largeIcon")
+        // The original app draws the list row from large_icon, not small_icon.
+        val iconObj = op.optJSONObject("large_icon") ?: op.optJSONObject("largeIcon")
         val iconUrl = iconObj?.str("url")?.ifBlank { null }
         val iconCategory = iconObj?.str("category")?.ifBlank { null }
         out.add(
