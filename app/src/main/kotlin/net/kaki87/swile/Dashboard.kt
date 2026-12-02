@@ -126,26 +126,27 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
     return out
 }
 
-private const val EXPORT_PAGE_SIZE = 100
-private const val EXPORT_MAX_PAGES = 200
+// Same page size and endpoint the dashboard uses. list-user-operations rejects this app's API version.
+private const val EXPORT_PAGE_SIZE = 30
+private const val EXPORT_MAX_PAGES = 500
 
 /**
- * Pages through every user operation, newest first, and returns the raw objects.
- * Paging stops at the first empty page, or when a page only repeats operations already seen.
+ * Pages through every user operation through the v3 endpoint and returns the raw objects.
+ * Paging stops when the response has no next cursor, a page is empty, or a page only repeats operations already seen.
  */
 fun loadAllOperations(api: Api): JSONArray {
     val all = JSONArray()
     val seen = HashSet<String>()
-    var before: String? = null
+    var cursor: String? = null
     for (page in 0 until EXPORT_MAX_PAGES) {
-        val json = api.getUserOperations(before, per = EXPORT_PAGE_SIZE)
+        val json = api.getUserOperationsV3(cursor, per = EXPORT_PAGE_SIZE)
         val items = json.optJSONArray("items") ?: json.optJSONArray("operations") ?: JSONArray()
         val fresh = (0 until items.length())
             .mapNotNull { items.optJSONObject(it) }
             .filter { seen.add(it.str("id").ifBlank { it.toString() }) }
         if (fresh.isEmpty()) break
         fresh.forEach { all.put(it) }
-        before = fresh.last().str("id")
+        cursor = json.str("next_cursor").ifBlank { json.str("nextCursor") }.ifBlank { null } ?: break
     }
     return all
 }
