@@ -134,9 +134,10 @@ class Api(private val session: Session) {
             ?: throw ApiException(0, "Empty response")
     }
 
-    fun getUserOperationsV3(cursor: String? = null, per: Int = 20): JSONObject {
+    // The original app pages operation lists with `before`, so the cursor is sent under that name.
+    fun getUserOperationsV3(before: String? = null, per: Int = 20): JSONObject {
         val q = StringBuilder("$NEOBANK/api/v3/user/operations?per=$per")
-        if (!cursor.isNullOrBlank()) q.append("&cursor=${enc(cursor)}")
+        if (!before.isNullOrBlank()) q.append("&before=${enc(before)}")
         return json(call("GET", q.toString(), auth = true))
             ?: throw ApiException(0, "Empty response")
     }
