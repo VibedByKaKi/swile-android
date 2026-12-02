@@ -63,35 +63,35 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
     })
 }
 
+// Category names are the snake_case serial names of the Swile BackendOperationCategoryIcon enum.
+// Icons follow the original app's DSIcon mapping.
 private fun categoryIcon(category: String?): Int = when (category?.lowercase()?.replace("-", "_")) {
-    "meal_voucher", "mealvoucher" -> R.drawable.ic_wallet_ds
-    "gift" -> R.drawable.ic_gift_ds
-    "currency", "pot", "spare_change", "sparechange" -> R.drawable.ic_wallet_ds
-    "credit_card", "creditcard" -> R.drawable.ic_card_ds
-    "wire_transfer", "wiretransfer", "bank" -> R.drawable.ic_bank_ds
-    "refund" -> R.drawable.ic_refund_ds
+    "meal_voucher" -> R.drawable.ic_fork_knife_ds
+    "gift", "pot" -> R.drawable.ic_gift_ds
+    "currency", "emission", "decommission", "expiration" -> R.drawable.ic_wallet_ds
+    "credit_card" -> R.drawable.ic_card_ds
+    "wire_transfer" -> R.drawable.ic_bank_ds
+    "refund", "cashback" -> R.drawable.ic_refund_ds
+    "pending" -> R.drawable.ic_time_ds
     "pizza" -> R.drawable.ic_pizza_ds
     "sushi" -> R.drawable.ic_sushi_ds
-    "market", "supermarket", "grocery" -> R.drawable.ic_supermarket_ds
+    "market" -> R.drawable.ic_supermarket_ds
     "burger" -> R.drawable.ic_burger_ds
-    "bakery", "croissant" -> R.drawable.ic_croissant_ds
-    "butchery" -> R.drawable.ic_fork_knife_ds
-    "restaurant", "fast_food", "fastfood" -> R.drawable.ic_fork_knife_ds
+    "bakery" -> R.drawable.ic_croissant_ds
+    "butchery" -> R.drawable.ic_chopper_knife_ds
+    "restaurant" -> R.drawable.ic_grocery_ds
+    "error" -> R.drawable.ic_error_ds
+    "donation" -> R.drawable.ic_donation_ds
     "shopping" -> R.drawable.ic_shopping_bag_ds
-    "cashback" -> R.drawable.ic_refund_ds
-    "mobility" -> R.drawable.ic_subway_ds
-    "bike" -> R.drawable.ic_bike_ds
-    "train", "subway" -> R.drawable.ic_subway_ds
+    "mobility", "bike" -> R.drawable.ic_bike_ds
+    "train" -> R.drawable.ic_subway_ds
     "car" -> R.drawable.ic_car_rental_ds
     "scooter" -> R.drawable.ic_scooter_ds
     "invoice", "receipt" -> R.drawable.ic_receipt_ds
     "fuel" -> R.drawable.ic_fuel_ds
     "update" -> R.drawable.ic_update_ds
-    "expiration", "pending", "time" -> R.drawable.ic_time_ds
     "holiday" -> R.drawable.ic_holiday_voucher_ds
-    "donation" -> R.drawable.ic_donation_ds
-    "emission", "decommission" -> R.drawable.ic_card_ds
-    "error" -> R.drawable.ic_error_ds
+    "spare_change" -> R.drawable.ic_spare_change_ds
     else -> R.drawable.ic_receipt_ds
 }
 
