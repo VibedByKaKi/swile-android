@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         val logout = iconButton(R.drawable.ic_logout, "Sign out")
         export.setOnClickListener { exportOperations() }
         refresh.setOnClickListener { load(content, status) }
-        logout.setOnClickListener { session.clearToken(); showLogin() }
+        logout.setOnClickListener { session.clearToken(); BalanceWidget.onSignedOut(this); showLogin() }
 
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -187,6 +187,7 @@ class MainActivity : Activity() {
         background {
             try {
                 val dashboard = loadSwileDashboard(api)
+                BalanceWidget.onWalletsLoaded(this, dashboard.wallets)
                 runOnUiThread {
                     content.removeAllViews()
                     content.addView(dashboardView(dashboard, session.token))
@@ -196,6 +197,7 @@ class MainActivity : Activity() {
                 if (ex.status == 401 && api.refresh()) {
                     try {
                         val dashboard = loadSwileDashboard(api)
+                        BalanceWidget.onWalletsLoaded(this, dashboard.wallets)
                         runOnUiThread {
                             content.removeAllViews()
                             content.addView(dashboardView(dashboard, session.token))

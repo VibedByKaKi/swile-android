@@ -33,9 +33,8 @@ data class SwileDashboard(
     val operations: List<OperationItem>,
 )
 
-fun loadSwileDashboard(api: Api): SwileDashboard {
-    val walletsJson = api.getWallets()
-    val walletsArr = walletsJson.optJSONArray("wallets") ?: JSONArray()
+fun parseWallets(json: JSONObject): List<WalletItem> {
+    val walletsArr = json.optJSONArray("wallets") ?: JSONArray()
     val wallets = mutableListOf<WalletItem>()
     for (i in 0 until walletsArr.length()) {
         val w = walletsArr.optJSONObject(i) ?: continue
@@ -52,6 +51,11 @@ fun loadSwileDashboard(api: Api): SwileDashboard {
             )
         )
     }
+    return wallets
+}
+
+fun loadSwileDashboard(api: Api): SwileDashboard {
+    val wallets = parseWallets(api.getWallets())
 
     var ops = runCatching { fetchOperations(api.getUserOperations(per = 30)) }.getOrElse { e ->
         if (e is ApiException && e.status == 401) throw e

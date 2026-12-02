@@ -16,14 +16,7 @@ import java.net.URL
 
 fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedAt: Long = System.currentTimeMillis()) = column().apply {
     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
-    val voucher = d.wallets.firstOrNull { it.type.contains("MEAL", true) || it.type.contains("VOUCHER", true) }
-    val wallet = d.wallets.firstOrNull { it.type.contains("CURRENCY", true) || it.type.contains("WALLET", true) }
-        ?: d.wallets.firstOrNull { it != voucher }
-
-    val voucherTotal = voucher?.balance ?: 0.0
-    val voucherUsable = voucher?.dailyAvailable ?: voucherTotal
-    val walletUsable = wallet?.balance ?: 0.0
-    val combined = voucherUsable + walletUsable
+    val balance = balanceSummary(d.wallets)
 
     val updated = text("", 12f, Palette.MUTED).apply {
         gravity = Gravity.END
@@ -34,11 +27,9 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
         if (d.wallets.isEmpty()) {
             note("No wallets found.")
         } else {
-            if (wallet != null) row("Personal wallet", "${fmtMoney(walletUsable, wallet.currency)} usable")
-            if (voucher != null) row("Meal vouchers", "${fmtMoney(voucherTotal, voucher.currency)} total, ${fmtMoney(voucherUsable, voucher.currency)} usable")
-            if (voucher != null || wallet != null) row("Combined", "${fmtMoney(combined, voucher?.currency ?: wallet?.currency ?: "€")} usable")
-            if (combined > 0.0) {
-                addView(BalanceBar(context, voucherUsable, voucherTotal, walletUsable, combined).apply {
+            balance.rows.forEach { (label, value) -> row(label, value) }
+            if (balance.combined > 0.0) {
+                addView(BalanceBar(context, balance.voucherUsable, balance.voucherTotal, balance.walletUsable, balance.combined).apply {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(14)).apply {
                         topMargin = context.dp(12)
                     }
@@ -119,7 +110,7 @@ private fun TextView.keepRelativeTime(at: Long) {
     })
 }
 
-private fun relativeTime(at: Long): String {
+internal fun relativeTime(at: Long): String {
     val diff = ((System.currentTimeMillis() - at) / 1000).coerceAtLeast(0)
     return when {
         diff < 60 -> "just now"
@@ -241,7 +232,7 @@ private fun loadIcon(view: ImageView, url: String?, authToken: String?) {
     }.start()
 }
 
-private class BalanceBar(
+internal class BalanceBar(
     context: Context,
     private val voucherUsable: Double,
     private val voucherTotal: Double,
