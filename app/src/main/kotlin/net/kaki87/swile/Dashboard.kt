@@ -126,6 +126,30 @@ private fun fetchOperations(json: JSONObject): List<OperationItem> {
     return out
 }
 
+private const val EXPORT_PAGE_SIZE = 100
+private const val EXPORT_MAX_PAGES = 200
+
+/**
+ * Pages through every user operation, newest first, and returns the raw objects.
+ * Paging stops at the first empty page, or when a page only repeats operations already seen.
+ */
+fun loadAllOperations(api: Api): JSONArray {
+    val all = JSONArray()
+    val seen = HashSet<String>()
+    var before: String? = null
+    for (page in 0 until EXPORT_MAX_PAGES) {
+        val json = api.getUserOperations(before, per = EXPORT_PAGE_SIZE)
+        val items = json.optJSONArray("items") ?: json.optJSONArray("operations") ?: JSONArray()
+        val fresh = (0 until items.length())
+            .mapNotNull { items.optJSONObject(it) }
+            .filter { seen.add(it.str("id").ifBlank { it.toString() }) }
+        if (fresh.isEmpty()) break
+        fresh.forEach { all.put(it) }
+        before = fresh.last().str("id")
+    }
+    return all
+}
+
 private fun fetchOperations(api: Api, walletId: String): List<OperationItem> =
     fetchOperations(api.getWalletOperations(walletId, per = 20))
 

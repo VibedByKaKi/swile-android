@@ -1,6 +1,7 @@
 package net.kaki87.swile
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -11,10 +12,22 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONArray
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var session: Session
     private lateinit var api: Api
+    // Operations waiting to be written once the user picks a file.
+    private var pendingExport: JSONArray? = null
+
+    companion object {
+        private const val REQUEST_EXPORT = 1
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,8 +105,10 @@ class MainActivity : Activity() {
     private fun showDashboard() {
         val content = column()
         val status = text("Loading…", 14f, Palette.MUTED).apply { setPadding(dp(16), dp(16), dp(16), 0) }
+        val export = iconButton(R.drawable.ic_download, "Export")
         val refresh = iconButton(R.drawable.ic_refresh, "Refresh")
         val logout = iconButton(R.drawable.ic_logout, "Sign out")
+        export.setOnClickListener { exportOperations() }
         refresh.setOnClickListener { load(content, status) }
         logout.setOnClickListener { session.clearToken(); showLogin() }
 
@@ -105,7 +120,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(8), dp(8), dp(8))
                 addView(text("Swile", 22f, Palette.ACCENT, bold = true).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-                addView(refresh); addView(logout)
+                addView(export); addView(refresh); addView(logout)
             })
             addView(column().apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -116,6 +131,46 @@ class MainActivity : Activity() {
             })
         })
         load(content, status)
+    }
+
+    /** Fetches the full history, then asks the user where to save it. */
+    private fun exportOperations() {
+        Toast.makeText(this, "Exporting…", Toast.LENGTH_SHORT).show()
+        background {
+            try {
+                val operations = loadAllOperations(api)
+                runOnUiThread {
+                    pendingExport = operations
+                    val name = "swile-operations-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())}.json"
+                    startActivityForResult(
+                        Intent(Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json")
+                            .putExtra(Intent.EXTRA_TITLE, name),
+                        REQUEST_EXPORT,
+                    )
+                }
+            } catch (ex: Exception) {
+                runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val operations = pendingExport
+        pendingExport = null
+        val uri = data?.data
+        if (requestCode != REQUEST_EXPORT || operations == null || resultCode != RESULT_OK || uri == null) return
+        background {
+            try {
+                val out = contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
+                out.use { it.write(operations.toString(2).toByteArray()) }
+                runOnUiThread { Toast.makeText(this, "Exported ${operations.length()} operations", Toast.LENGTH_LONG).show() }
+            } catch (ex: Exception) {
+                runOnUiThread { Toast.makeText(this, ex.message ?: "Export failed", Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     private fun load(content: LinearLayout, status: TextView) {
