@@ -19,6 +19,8 @@ import org.json.JSONObject
 private const val PREFS = "balance_widget"
 private const val SNAPSHOT_KEY = "snapshot"
 private const val REFRESH_ACTION = "net.kaki87.swile.REFRESH_BALANCE_WIDGET"
+private const val LABEL_ACTION = "net.kaki87.swile.REDRAW_BALANCE_WIDGET"
+private const val LABEL_INTERVAL_MS = 60_000L
 
 /** The wallets from the last successful load, so the widget can draw without a network call. */
 object BalanceSnapshot {
@@ -66,7 +68,12 @@ object BalanceWidget {
     fun onWalletsLoaded(context: Context, wallets: List<WalletItem>) {
         BalanceSnapshot.save(context, wallets, System.currentTimeMillis())
         renderAll(context)
+        // Widgets placed before the label alarm existed only get it once wallets load.
+        if (hasWidgets(context)) schedule(context)
     }
+
+    private fun hasWidgets(context: Context): Boolean =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, BalanceWidgetProvider::class.java)).isNotEmpty()
 
     fun onSignedOut(context: Context) {
         BalanceSnapshot.clear(context)
@@ -90,23 +97,40 @@ object BalanceWidget {
         onWalletsLoaded(context, wallets)
     }
 
+    /** Fetches wallets every 15 minutes and redraws the "Last updated" label every minute. */
     fun schedule(context: Context) {
-        context.getSystemService(AlarmManager::class.java).setInexactRepeating(
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        alarms.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME,
             SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_FIFTEEN_MINUTES,
             AlarmManager.INTERVAL_FIFTEEN_MINUTES,
             refreshIntent(context),
         )
+        alarms.setInexactRepeating(
+            AlarmManager.ELAPSED_REALTIME,
+            SystemClock.elapsedRealtime() + LABEL_INTERVAL_MS,
+            LABEL_INTERVAL_MS,
+            labelIntent(context),
+        )
     }
 
     fun cancelSchedule(context: Context) {
-        context.getSystemService(AlarmManager::class.java).cancel(refreshIntent(context))
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        alarms.cancel(refreshIntent(context))
+        alarms.cancel(labelIntent(context))
     }
 
     private fun refreshIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context,
         0,
         Intent(context, BalanceWidgetRefreshReceiver::class.java).setAction(REFRESH_ACTION),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun labelIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        2,
+        Intent(context, BalanceWidgetRefreshReceiver::class.java).setAction(LABEL_ACTION),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -207,6 +231,11 @@ class BalanceWidgetProvider : AppWidgetProvider() {
 
 class BalanceWidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == LABEL_ACTION) {
+            // Redraws from the stored snapshot only, so the label moves without a network call.
+            BalanceWidget.renderAll(context)
+            return
+        }
         val pending = goAsync()
         Thread {
             try {
