@@ -16,12 +16,13 @@ fun balanceSummary(wallets: List<WalletItem>): BalanceSummary {
 
     val voucherTotal = voucher?.balance ?: 0.0
     val voucherUsable = voucher?.dailyAvailable ?: voucherTotal
-    val walletUsable = wallet?.balance ?: 0.0
+    val walletTotal = wallet?.balance ?: 0.0
     // Without usable meal vouchers, the personal wallet cannot be spent either.
-    val combined = if (voucherUsable <= 0.0) 0.0 else voucherUsable + walletUsable
+    val walletUsable = if (voucherUsable <= 0.0) 0.0 else walletTotal
+    val combined = voucherUsable + walletUsable
 
     val rows = buildList {
-        if (wallet != null) add("Personal wallet" to "${fmtMoney(walletUsable, wallet.currency)} usable")
+        if (wallet != null) add("Personal wallet" to "${fmtMoney(walletTotal, wallet.currency)} total, ${fmtMoney(walletUsable, wallet.currency)} usable")
         if (voucher != null) add("Meal vouchers" to "${fmtMoney(voucherTotal, voucher.currency)} total, ${fmtMoney(voucherUsable, voucher.currency)} usable")
         if (voucher != null || wallet != null) add("Combined" to "${fmtMoney(combined, voucher?.currency ?: wallet?.currency ?: "€")} usable")
     }
