@@ -190,7 +190,7 @@ object BalanceWidget {
         val hasRows = wallets.isNotEmpty()
         views.setViewVisibility(R.id.message, if (hasRows) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.message, "No wallets found.")
-        if (hasRows && summary.combined > 0.0) {
+        if (hasRows) {
             views.setImageViewBitmap(R.id.bar, barBitmap(context, summary))
             views.setViewVisibility(R.id.bar, View.VISIBLE)
         } else {

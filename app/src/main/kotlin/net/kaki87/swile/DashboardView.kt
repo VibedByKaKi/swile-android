@@ -28,13 +28,11 @@ fun Context.dashboardView(d: SwileDashboard, authToken: String? = null, updatedA
             note("No wallets found.")
         } else {
             balance.rows.forEach { (label, value) -> row(label, value) }
-            if (balance.combined > 0.0) {
-                addView(BalanceBar(context, balance.voucherUsable, balance.voucherTotal, balance.walletUsable, balance.combined).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(14)).apply {
-                        topMargin = context.dp(12)
-                    }
-                })
-            }
+            addView(BalanceBar(context, balance.voucherUsable, balance.voucherTotal, balance.walletUsable, balance.combined).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, context.dp(14)).apply {
+                    topMargin = context.dp(12)
+                }
+            })
         }
     })
 
