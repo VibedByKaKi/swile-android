@@ -118,7 +118,7 @@ internal fun relativeTime(at: Long): String {
     }
 }
 
-private fun Context.operationRow(op: OperationItem, authToken: String?): LinearLayout = column().apply {
+internal fun Context.operationRow(op: OperationItem, authToken: String?): LinearLayout = column().apply {
     setPadding(0, dp(8), 0, dp(8))
     setOnClickListener { showRawOperation(op) }
 

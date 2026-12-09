@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,6 +26,8 @@ class MainActivity : Activity() {
     private lateinit var api: Api
     // Operations waiting to be written once the user picks a file.
     private var pendingExport: JSONArray? = null
+    // Full history for search, fetched on first use and dropped on refresh.
+    private var searchableOperations: List<OperationItem>? = null
 
     companion object {
         private const val REQUEST_EXPORT = 1
@@ -114,10 +117,12 @@ class MainActivity : Activity() {
         val content = column()
         val status = text("Loading…", 14f, Palette.MUTED).apply { setPadding(dp(16), dp(16), dp(16), 0) }
         val export = iconButton(R.drawable.ic_download, "Export")
+        val search = iconButton(R.drawable.ic_search, "Search")
         val refresh = iconButton(R.drawable.ic_refresh, "Refresh")
         val logout = iconButton(R.drawable.ic_logout, "Sign out")
         export.setOnClickListener { exportOperations() }
-        refresh.setOnClickListener { load(content, status) }
+        search.setOnClickListener { showSearch() }
+        refresh.setOnClickListener { searchableOperations = null; load(content, status) }
         logout.setOnClickListener { session.clearToken(); BalanceWidget.onSignedOut(this); showLogin() }
 
         setContentView(LinearLayout(this).apply {
@@ -128,7 +133,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(8), dp(8), dp(8))
                 addView(text("Swile", 22f, Palette.ACCENT, bold = true).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-                addView(export); addView(refresh); addView(logout)
+                addView(export); addView(search); addView(refresh); addView(logout)
             })
             addView(column().apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -139,6 +144,81 @@ class MainActivity : Activity() {
             })
         })
         load(content, status)
+    }
+
+    /** Opens a dialog that filters the full operations history with Discord-style operators. */
+    private fun showSearch() {
+        val input = field("Search operations", InputType.TYPE_CLASS_TEXT).apply {
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+        }
+        val message = text("", 13f, Palette.MUTED).apply { setPadding(0, dp(8), 0, dp(8)) }
+        val results = column()
+        val body = column(16).apply {
+            addView(input)
+            addView(text(SEARCH_SYNTAX, 12f, Palette.MUTED).apply { setPadding(0, dp(8), 0, 0) })
+            addView(message)
+            addView(ScrollView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(320))
+                addView(results)
+            })
+        }
+
+        fun render(all: List<OperationItem>) {
+            results.removeAllViews()
+            val query = parseSearch(input.text.toString()).getOrElse {
+                message.setTextColor(Palette.ERROR)
+                message.text = it.message
+                return
+            }
+            val hits = all.filter { query.matches(it) }
+            message.setTextColor(Palette.MUTED)
+            message.text = "${hits.size} of ${all.size} operations"
+            hits.forEachIndexed { idx, op ->
+                if (idx > 0) results.divider()
+                results.addView(operationRow(op, session.token))
+            }
+        }
+
+        fun search() {
+            val cached = searchableOperations
+            if (cached != null) return render(cached)
+            message.setTextColor(Palette.MUTED)
+            message.text = "Loading full history…"
+            background {
+                try {
+                    val all = fetchOperations(JSONObject().put("items", loadAllOperations(api)))
+                    runOnUiThread {
+                        searchableOperations = all
+                        render(all)
+                    }
+                } catch (ex: Exception) {
+                    runOnUiThread {
+                        message.setTextColor(Palette.ERROR)
+                        message.text = ex.message ?: "Search failed"
+                    }
+                }
+            }
+        }
+
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            search()
+            true
+        }
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                // Filter live once the history is loaded. Before that, Enter starts the download.
+                searchableOperations?.let { render(it) }
+            }
+        })
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Search")
+            .setView(body)
+            .setPositiveButton("Close", null)
+            .show()
+        search()
     }
 
     /** Fetches the full history, then asks the user where to save it. */

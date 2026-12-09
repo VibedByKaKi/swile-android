@@ -73,7 +73,7 @@ fun loadSwileDashboard(api: Api): SwileDashboard {
     return SwileDashboard(wallets, ops)
 }
 
-private fun fetchOperations(json: JSONObject): List<OperationItem> {
+internal fun fetchOperations(json: JSONObject): List<OperationItem> {
     val items = json.optJSONArray("items") ?: json.optJSONArray("operations") ?: JSONArray()
     val out = mutableListOf<OperationItem>()
     for (i in 0 until items.length()) {
