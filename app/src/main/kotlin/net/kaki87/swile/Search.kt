@@ -6,7 +6,7 @@ import kotlin.math.abs
 const val SEARCH_SYNTAX = "Words match the label, \"quoted phrases\" match exactly, -term excludes.\n" +
     "before:2025-01-31  after:2025-01-01  during:2025-01 (or 2025, 2025-01-15)\n" +
     "amount:12.5  over:10  under:50 (absolute value)\n" +
-    "has:wallet  has:vouchers"
+    "has:wallet  is:credit (money received)"
 
 class SearchQuery internal constructor(private val predicates: List<(OperationItem) -> Boolean>) {
     fun matches(op: OperationItem) = predicates.all { it(op) }
@@ -76,8 +76,11 @@ fun parseSearch(input: String): Result<SearchQuery> {
             }
             "has" -> when (value.lowercase()) {
                 "wallet" -> pred { (it.walletAmount ?: 0.0) != 0.0 }
-                "vouchers", "voucher" -> pred { (it.voucherAmount ?: 0.0) != 0.0 }
-                else -> return fail("has: needs wallet or vouchers")
+                else -> return fail("has: needs wallet")
+            }
+            "is" -> when (value.lowercase()) {
+                "credit" -> pred { it.amount > 0.0 }
+                else -> return fail("is: needs credit")
             }
             else -> pred { it.label.contains(text, ignoreCase = true) }
         }

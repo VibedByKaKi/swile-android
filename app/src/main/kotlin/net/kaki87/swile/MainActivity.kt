@@ -153,10 +153,12 @@ class MainActivity : Activity() {
         }
         val message = text("", 13f, Palette.MUTED).apply { setPadding(0, dp(8), 0, dp(8)) }
         val results = column()
+        val loading = android.widget.ProgressBar(this).apply { visibility = View.GONE }
         val body = column(16).apply {
             addView(input)
             addView(text(SEARCH_SYNTAX, 12f, Palette.MUTED).apply { setPadding(0, dp(8), 0, 0) })
             addView(message)
+            addView(loading)
             addView(ScrollView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(320))
                 addView(results)
@@ -165,6 +167,7 @@ class MainActivity : Activity() {
 
         fun render(all: List<OperationItem>) {
             results.removeAllViews()
+            loading.visibility = View.GONE
             val query = parseSearch(input.text.toString()).getOrElse {
                 message.setTextColor(Palette.ERROR)
                 message.text = it.message
@@ -184,6 +187,7 @@ class MainActivity : Activity() {
             if (cached != null) return render(cached)
             message.setTextColor(Palette.MUTED)
             message.text = "Loading full history…"
+            loading.visibility = View.VISIBLE
             background {
                 try {
                     val all = fetchOperations(JSONObject().put("items", loadAllOperations(api)))
@@ -193,6 +197,7 @@ class MainActivity : Activity() {
                     }
                 } catch (ex: Exception) {
                     runOnUiThread {
+                        loading.visibility = View.GONE
                         message.setTextColor(Palette.ERROR)
                         message.text = ex.message ?: "Search failed"
                     }
