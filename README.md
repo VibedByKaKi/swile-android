@@ -1,3 +1,9 @@
+[![](https://shields.kaki87.net/badge/github.com-main-blue?style=flat&logo=github)](https://github.com/VibedByKaKi/swile-android)
+[![](https://shields.kaki87.net/github/stars/VibedByKaKi/swile-android)](https://github.com/VibedByKaKi/swile-android)
+
+[![](https://shields.kaki87.net/badge/git.kaki87.net-mirror-green?style=flat&logo=forgejo)](https://git.kaki87.net/VibedByKaKi/swile-android)
+[![](https://shields.kaki87.net/gitea/stars/VibedByKaKi/swile-android?gitea_url=https%3A%2F%2Fgit.kaki87.net&logo=forgejo)](https://git.kaki87.net/VibedByKaKi/swile-android)
+
 # VibedByKaKi/swile-android
 
 Lightweight pure-Kotlin Android client for Swile, read-only: personal wallet and vouchers balances, remaining daily allowance in vouchers and vouchers + wallet combined, and operations history with wallet and vouchers amounts.
@@ -17,7 +23,7 @@ The APK is a rolling GitHub prerelease on the [`latest`](https://github.com/Vibe
 
 ## Screenshots
 
-| ![](./screenshots/1_dashboard.webp) | ![](./screenshots/2_widget.webp) |
+| ![](.github/assets/1_dashboard.webp) | ![](.github/assets/2_widget.webp) |
 | --- | --- |
 
 ## Build
